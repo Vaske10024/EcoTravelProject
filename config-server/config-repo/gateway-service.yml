@@ -1,0 +1,178 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: booking-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/bookings/**,/api/guests/**,/api/cancellation-policies/**
+
+        - id: finance-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/invoices/**,/api/payment-methods/**,/api/tax-rates/**
+
+        - id: accommodation-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/units/**,/api/facilities/**
+
+        - id: maintenance-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/work-orders/**,/api/workers/**,/api/tasks/**,/api/analytics/**,/api/units/*/maintenance-history
+
+clients:
+  auth-service:
+    base-url: http://localhost:8089
+    validate-path: /api/internal/auth/validate
+    connect-timeout-millis: 3000
+    read-timeout-millis: 3000
+
+gateway:
+  security:
+    rules:
+      - path-pattern: /actuator/health
+        methods: [GET]
+        public-route: true
+
+      - path-pattern: /swagger-ui/**
+        methods: [GET]
+        public-route: true
+
+      - path-pattern: /v3/api-docs/**
+        methods: [GET]
+        public-route: true
+
+      - path-pattern: /api/bookings
+        methods: [POST]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/bookings/**
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/bookings/*/status
+        methods: [PATCH]
+        required-roles: [ADMIN, GUIDE]
+
+      - path-pattern: /api/bookings/**
+        methods: [PUT, DELETE]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/guests/**
+        methods: [GET, POST, PUT, DELETE]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/cancellation-policies/**
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/cancellation-policies/**
+        methods: [POST, PUT, DELETE]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/invoices/*/transactions
+        methods: [POST]
+        required-roles: [ADMIN, GUEST]
+
+      - path-pattern: /api/invoices/**
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE]
+
+      - path-pattern: /api/invoices/**
+        methods: [POST, PUT, DELETE]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/payment-methods/**
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/payment-methods/**
+        methods: [POST, PUT, PATCH, DELETE]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/tax-rates/**
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE]
+
+      - path-pattern: /api/tax-rates/**
+        methods: [POST, PUT, DELETE]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/facilities
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/facilities
+        methods: [POST]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/units/search
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/units/*/price-estimate
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/units/*
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE, GUEST]
+
+      - path-pattern: /api/units/**
+        methods: [POST, PUT, DELETE]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/units/*/facilities/*
+        methods: [POST]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/units/*/availability-blocks
+        methods: [POST]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/work-orders/**
+        methods: [GET, POST, PUT]
+        required-roles: [ADMIN, GUIDE]
+
+      - path-pattern: /api/workers/**
+        methods: [GET, POST]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/tasks/**
+        methods: [GET, POST]
+        required-roles: [ADMIN]
+
+      - path-pattern: /api/analytics/**
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE]
+
+      - path-pattern: /api/units/*/maintenance-history
+        methods: [GET]
+        required-roles: [ADMIN, GUIDE]
+
+  rate-limit:
+    rules:
+      - path-pattern: /api/bookings
+        methods: [POST]
+        max-requests: 5
+        window-seconds: 60
+
+      - path-pattern: /api/invoices/*/transactions
+        methods: [POST]
+        max-requests: 10
+        window-seconds: 60
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,refresh
+
+logging:
+  pattern:
+    level: "%5p [traceId=%X{traceId}]"

@@ -1,0 +1,4 @@
+# Project exclude paths
+/accommodation-service/target/
+/live-e2e-tests/target/
+/maintenance-service/target/
